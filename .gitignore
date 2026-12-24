@@ -17,3 +17,9 @@
 /ecommerce-orders-service/volumes/
 /ecommerce-shipments-service/.idea/
 /ecommerce-shipments-service/data/
+/ecommerce-commons-data-replication/target/
+/ecommerce-commons-domain/target/
+/ecommerce-invoices-service/target/
+/ecommerce-orders-service/target/
+/ecommerce-payments-service/target/
+/ecommerce-shipments-service/target/
