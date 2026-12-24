@@ -38,7 +38,7 @@ services:
     environment:
       TEMPO_EXTRA_ARGS: "-backend-scheduler.provider.work.compaction.block-retention=168h -backend-worker.compaction.block-retention=168h"
     volumes:
-      - otel-lgtm-data:/data
+      - ${HOME}/ecommerce-backend/data/otel-lgtm:/data
     networks:
       - kafka-net
 
@@ -64,7 +64,7 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
-      - ./volumes/kafka-data:/var/lib/kafka/data
+      - ${HOME}/ecommerce-backend/data/kafka:/var/lib/kafka/data
     networks:
       - kafka-net
 
@@ -97,7 +97,7 @@ services:
       LOG_LEVEL_DATAREPLICATION: "ERROR"
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
     volumes:
-      - ./volumes/orders-data:/var/lib/kafka/data
+      - ${HOME}/ecommerce-backend/data/orders:/app/data
     networks:
       - kafka-net
     depends_on:
@@ -119,7 +119,7 @@ services:
       LOG_LEVEL_DATAREPLICATION: "ERROR"
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
     volumes:
-      - ./volumes/customers-data:/var/lib/kafka/data
+      - ${HOME}/ecommerce-backend/data/customers:/app/data
     networks:
       - kafka-net
     depends_on:
@@ -140,7 +140,7 @@ services:
       LOG_LEVEL_DATAREPLICATION: "ERROR"
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
     volumes:
-      - ./volumes/inventory-data:/var/lib/kafka/data
+      - ${HOME}/ecommerce-backend/data/inventory:/app/data
     networks:
       - kafka-net
     depends_on:
@@ -161,7 +161,7 @@ services:
       LOG_LEVEL_DATAREPLICATION: "ERROR"
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
     volumes:
-      - ./volumes/payments-data:/var/lib/kafka/data
+      - ${HOME}/ecommerce-backend/data/payments:/app/data
     networks:
       - kafka-net
     depends_on:
@@ -183,7 +183,7 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
       SERVICE_INVOICES_FAILING: true
     volumes:
-      - ./volumes/invoices-data:/var/lib/kafka/data
+      - ${HOME}/ecommerce-backend/data/invoices:/app/data
     networks:
       - kafka-net
     depends_on:
@@ -205,12 +205,9 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
       SERVICE_SHIPMENTS_FAILING: false
     volumes:
-      - ./volumes/shipments-data:/var/lib/kafka/data
+      - ${HOME}/ecommerce-backend/data/shipments:/app/data
     networks:
       - kafka-net
     depends_on:
       - kafka
       - otel-lgtm
-
-volumes:
-  otel-lgtm-data:
