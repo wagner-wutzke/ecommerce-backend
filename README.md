@@ -41,6 +41,13 @@ workflow that is harder to follow than a single request/response call. A success
 means the broker accepted the record; it does not confirm that downstream business processing
 completed.
 
+## Further Documentation
+
+- [SAGA-ORCHESTRATION](docs/SAGA-ORCHESTRATION.md)
+- [RATE-LIMITER](docs/RATE-LIMITER.md)
+- [CIRCUIT-BREAKER](docs/CIRCUIT-BREAKER.md)
+- [TRACING](docs/TRACING.md)
+
 ## Microservice stack
 
 The full Compose stack contains these business services:
