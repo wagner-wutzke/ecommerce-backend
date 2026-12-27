@@ -116,9 +116,10 @@ See [the detailed circuit breaker documentation](ecommerce-payments-service/circ
 
 ## Rate Limiter
 
-A rate limiter caps how quickly work is admitted. It differs from a circuit breaker, which reacts to
-observed failures or latency. The current branch does not contain a rate limiter; the project goal
-references an implementation on the Payments service’s `rate-limiter` branch.
+Rate limiting remains a project goal, but the current `main` checkout does not contain a rate
+limiter. The Payments service's circuit breaker and Kafka retry/backoff address failures and
+processing recovery; they do not cap admitted request or event volume. 
+See [the rate limiter status and design considerations](docs/RATE-LIMITER.md).
 
 ## Traceability
 
