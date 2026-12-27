@@ -1,4 +1,4 @@
-# microservice-ecommerce-data-replication
+# Ecommerce Data Replication
 
 This maven project contains the services, repositories and configuration classes used to replicate
 domain data in the e-commerce microservice projects.

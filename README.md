@@ -16,13 +16,14 @@ configured as a production deployment.
 1. Demonstrate event-driven communication between microservices.
 2. Demonstrate the Single-Database-per-Service pattern with data replication.
 3. Demonstrate a choreography-based SAGA across multiple microservices.
-4. Demonstrate idempotent business processing for event-driven operations. **Status: not yet
-   implemented.**
+4. ~~Demonstrate idempotent consumer business processing for event-driven operations. **Status: not yet
+   implemented.**~~
 5. Demonstrate retries and dead-letter handling for failed event processing. **Status: implemented
    in all six services; policies differ.**
 6. Demonstrate the Circuit Breaker pattern in the Payments service.
 7. Demonstrate the Rate Limiter pattern in the Payments service.
 8. Demonstrate packaging and running the complete application stack with Docker Compose.
+9. Demonstrate Traceability of Order Processing through all services, using Grafana.
 
 ## Architecture and event-driven design
 

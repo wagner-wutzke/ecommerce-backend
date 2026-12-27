@@ -1,6 +1,5 @@
-# E-commerce Customers Service
+# Customers Service
 
-## Introduction
 This is a Spring Boot microservice project for the **eCommerce Customers Backend Service**.\
 The service offers RESTful endpoints for incoming CRUD operations from the outside.\
 It "talks" internally with other eCommerce services via event-driven async communication
@@ -14,27 +13,9 @@ script. The script runs on application startup.\
 The [H2 Console Web-App](http://localhost:9010/h2-console) can be opened in your internet browser.
 
 For further information, please go to the documentation in the
-[microservice-ecommerce-orders](https://github.com/wagner-wutzke/microservice-ecommerce-orders/README.md)
+[microservice-ecommerce-orders](https://github.com/wagner-wutzke/ecommerce-backend/tree/main/ecommerce-customers-service)
 project.
 
-## Running with Docker
-In order to create a docker image and run it locally, execute the following commands:
-```
-mvn package -DskipTests
-```
-```
-docker build -t customers-service:local .
-```
-```
-docker network create ecommerce-net
-```
-```
-docker run --rm --name customers-service \
-  --network ecommerce-net \
-  -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092 \
-  -p 9010:9010 \
-  customers-service:local
-```
 Please be aware of the port being used in the docker command (9010) and the one configured in the
 [application.yml](src/main/resources/application.yml) file within the source code. They must be the same.
 
