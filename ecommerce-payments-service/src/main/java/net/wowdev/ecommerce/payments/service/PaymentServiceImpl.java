@@ -161,9 +161,9 @@ public class PaymentServiceImpl implements PaymentService {
       if (toFail) {
         log.debug(
             """
-                    >> Service is configured to be failing when processing events.
-                       This option can be configured with the "SERVICE_PAYMENTS_FAILING" environment variable.
-                """);
+              >> Service is configured to be failing when processing events.
+             This option can be configured with the "SERVICE_PAYMENTS_FAILING" environment variable.
+            """);
       }
       return toFail;
     } else {
