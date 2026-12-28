@@ -18,8 +18,8 @@ configured as a production deployment.
 3. Demonstrate a choreography-based SAGA across multiple microservices.
 4. ~~Demonstrate idempotent consumer business processing for event-driven operations. **Status: not yet
    implemented.**~~
-5. Demonstrate retries and dead-letter handling for failed event processing. **Status: implemented
-   in all six services; policies differ.**
+5. ~~Demonstrate retries and dead-letter handling for failed event processing. **Status: implemented
+   in all six services. Policies differ.**~~
 6. Demonstrate the Circuit Breaker pattern in the Payments service.
 7. Demonstrate the Rate Limiter pattern in the Payments service.
 8. Demonstrate packaging and running the complete application stack with Docker Compose.
