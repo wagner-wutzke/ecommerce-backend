@@ -6,6 +6,8 @@ not: its Dockerfile no longer attaches the agent, and its controller no longer a
 attributes. As a result, the current checkout does not provide the documented end-to-end trace root
 for order creation, even though the other services have agent-based instrumentation.
 
+![tracing-grafana.png](resouces/tracing-grafana.png)
+
 ## Components and configuration
 
 Customers, Inventory, Payments, Invoices, and Shipments Dockerfiles download OpenTelemetry Java
