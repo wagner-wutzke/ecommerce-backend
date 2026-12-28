@@ -50,4 +50,5 @@ build/
 /volumes/
 /.idea/kubernetes-settings.xml
 /data/
-/.codex/
+/.codex/*
+!/.codex/config.toml
