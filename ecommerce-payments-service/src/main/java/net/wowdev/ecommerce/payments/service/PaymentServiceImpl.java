@@ -156,16 +156,15 @@ public class PaymentServiceImpl implements PaymentService {
   }
 
   private boolean failsWhenRunning() {
-    boolean toFail = new Random().nextInt(20) % 2 == 0;
-    //if (this.failsWhenRunning) {
-    if (toFail) {
-      log.debug(
-          """
-              >> Service is configured to be failing when processing events.
-                 This option can be configured with the "SERVICE_PAYMENTS_FAILING" environment variable.
-          """);
-    }
-    //return this.failsWhenRunning;
+    boolean toFail = new Random().nextInt(30) % 3 == 0;
+    if (this.failsWhenRunning) {
+      if (toFail) {
+        log.debug(
+            """
+                >> Service is configured to be failing when processing events.
+                   This option can be configured with the "SERVICE_PAYMENTS_FAILING" environment variable.
+            """);
+      }
     return toFail;
   }
 }
