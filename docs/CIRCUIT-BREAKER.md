@@ -68,7 +68,9 @@ This service listens for customer, payment-method, inventory, and invoice events
 `PaymentConsumer`, the `InventoryCompleted` handler calls `paymentService.process(order)` through
 Spring Cloud Circuit Breaker's `CircuitBreakerFactory`. The other event handlers don't use this
 breaker. In other words, the protected operation is payment processing after inventory has
-completed.
+completed. This operation runs inside Payments; it is not an HTTP call to another service. The
+breaker does not provide a timeout for that operation. Its two-second slow-call threshold classifies
+calls after they finish.
 
 
 ### High-level sequence
@@ -140,7 +142,8 @@ record. The fallback doesn't quietly turn a failed payment into a successful ack
 
 The project includes `spring-cloud-starter-circuitbreaker-resilience4j`, so the code uses Spring
 Cloud's circuit breaker API with Resilience4j providing the implementation. The named breaker is
-configured in `src/main/resources/application.yml`:
+configured in
+[`ecommerce-payments-service/src/main/resources/application.yml`](../ecommerce-payments-service/src/main/resources/application.yml):
 
 ```yaml
 resilience4j:
@@ -241,9 +244,6 @@ handling. Before depending on it in production, make sure the thresholds match r
 downstream calls their own timeouts, and avoid retrying longer than an event remains useful.
 
 Keep an eye on breaker state changes, failure and slow-call rates, retry counts, consumer lag, and
-dead-letter volume. The `PaymentConsumerTest` tests successful delegation and the fallback error
-behavior, including the distinct breaker-open exception. `CircuitBreakerListenerControllerTest`
-covers listener pause and resume when the breaker changes state. The latest `mvn verify` run passed
-the project's JaCoCo line-coverage limits: 98.51% for the application bundle (with
-`PaymentsServiceApplication` excluded) and 98.65% for the messaging package. Both configured limits
-are 95%.
+dead-letter volume. The Payments test suite includes coverage for successful delegation, fallback
+error behavior, breaker-open exceptions, and listener pause/resume. Run the service tests from the
+repository root with `mvn -f ecommerce-payments-service/pom.xml test` when changing this behavior.

@@ -31,8 +31,9 @@ successful customer and payment-method replication events to maintain local copi
 
 ## Order flow and compensation
 
-1. **Orders** publishes `CustomerReplicationRequested` and persists the order, then publishes
-   `OrderCreated`.
+1. **Orders** raises `CustomerReplicationRequested`, calculates and persists the order, and raises
+   `OrderCreated`. Both producer methods are transactional event listeners configured to send after
+   the Orders database transaction commits. They use the `orders-topic.v1` stream.
 2. **Inventory** consumes `OrderCreated`, updates/reserves inventory, and publishes
    `InventoryCompleted` or `InventoryFailed`.
 3. **Payments** consumes `InventoryCompleted`, processes payment, and publishes `PaymentCompleted`
@@ -69,7 +70,7 @@ deserialized event type.
 
 | Topic (default)      | Producers                                                                 | Consumers / purpose                                                                                                                                 |
 |----------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `orders-topic.v1`    | Orders (`OrderCreated`, `CustomerReplicationRequested`)                   | Inventory starts order processing; Customers handles customer replication requests; Payments subscribes but does not define an order event handler. |
+| `orders-topic.v1`    | Orders (`OrderCreated`, `CustomerReplicationRequested`)                   | Inventory starts order processing; Customers handles customer replication requests. Payments does not subscribe to this topic. |
 | `customers-topic.v1` | Customers (customer replication results)                                  | Payments consumes `CustomerReplicationCompleted` and `PaymentMethodReplicationCompleted`.                                                           |
 | `inventory-topic.v1` | Inventory (`InventoryCompleted`, `InventoryFailed`, plus product updates) | Payments consumes inventory completion; Orders consumes inventory failure. Inventory also has a product-update consumer on this stream.             |
 | `payments-topic.v1`  | Payments (`PaymentCompleted`, `PaymentFailed`)                            | Invoices consumes payment completion; Inventory consumes payment failure for compensation.                                                          |
@@ -87,8 +88,11 @@ Events in the shared domain model carry an `eventId`, `transactionId`, creation 
 order-related messages also carry the order DTO. Producers generally use the event ID as the record
 key; payment events use the payment ID for completion and order ID for failure, while product
 updates use product ID. The transaction ID is the order ID for the order saga, enabling correlation
-across event hops. Key choice affects partition ordering: the payment completion key is not the
-order key, so same-order messages are not guaranteed to remain on one partition across all topics.
+across event hops. The exact record key varies by producer: Orders and the inventory, invoice, and
+shipment outcome producers use event IDs; customer replication events use the transaction ID;
+`PaymentCompleted` uses payment ID and `PaymentFailed` uses order ID. These keys provide
+partitioning and ordering only within a topic partition; they do not impose a global order across
+the saga's topics.
 
 ## Retry and dead-letter behavior
 
@@ -118,6 +122,9 @@ created under the deployed broker's topic policy, and monitor them for records t
 investigation or replay. The Compose broker is a single-node local KRaft setup, so its replication
 factor of one is for local development and does not provide production durability.
 
+For local inspection, use Kafka UI at <http://localhost:8080>. The Compose Kafka broker is available
+to host tools at `localhost:9092` and to containers at `kafka:29092`.
+
 ## Operational and consistency notes
 
 - Kafka delivery and database writes are not one atomic transaction here. Orders explicitly has a
@@ -131,8 +138,7 @@ factor of one is for local development and does not provide production durabilit
   failure event also fails, the transactional and send behavior should be checked carefully; the
   outbox pattern would close this reliability gap.
 - Use `transactionId`/order ID, event ID, origin, topic, consumer group, retry attempt, and final
-  outcome when tracing or inspecting the Kafka UI. Compose exposes Kafka UI at port `8080`; host
-  applications connect to `localhost:9092`, while containers use `kafka:29092`.
+  outcome when tracing or inspecting the Kafka UI.
 
 ## Configuration references
 

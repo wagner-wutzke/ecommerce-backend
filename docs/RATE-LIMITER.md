@@ -1,58 +1,49 @@
-# Rate limiter
+# Rate limiting
 
-## Current implementation status
+## Current behavior
 
-The current `main` checkout does **not** implement a rate limiter. There is no rate-limiter
-dependency, configuration, filter/interceptor, or request admission logic in the Payments service
-or the other services. The root README lists rate limiting as a project goal and previously
-pointed to a Payments `rate-limiter` branch, but that branch is not present in this checkout or
-among the branches advertised by its configured Git remote. This document therefore describes the
-actual state; it does not claim that requests are currently throttled.
+The Orders service limits requests to `POST /api/v1/orders` with a Resilience4j `RateLimiter`. Other
+Orders endpoints and the other five services are not covered. The limiter is a single bean shared
+by requests handled in one Orders process; its quota is not keyed by caller or account.
 
-The Payments service exposes REST endpoints under `/api/v1/payments` and consumes Kafka events for
-payment workflow processing. Neither path has rate limiting today. In particular, the Kafka
-consumer's retry/backoff settings control redelivery after processing errors; they do not cap the
-number of new events accepted over a time window.
+Defaults allow 10 order-creation attempts per one-second refresh period and wait zero time for a
+permit. A request that cannot acquire a permit returns `429 Too Many Requests` with an empty body.
+The limiter runs before `OrderService.create`, so a rejected request does not create an order or
+publish its associated events. Validation and request binding occur before the controller method,
+so invalid requests that fail before method invocation do not consume a permit.
 
-## Existing controls that are related but different
+The policy is configured in
+[`ecommerce-orders-service/src/main/resources/application.yml`](../ecommerce-orders-service/src/main/resources/application.yml):
 
-Payments uses a Resilience4j circuit breaker around payment processing triggered by
-`InventoryCompleted`. The breaker observes failures and slow calls, opens when its configured
-thresholds are reached, and allows limited probes in half-open state. It protects processing while
-a downstream operation is unhealthy; it does not enforce a requests-per-second or requests-per-user
-quota. See [the circuit breaker documentation](CIRCUIT-BREAKER.md).
+| Environment variable | Default | Meaning |
+|---|---:|---|
+| `ORDER_RATE_LIMIT` | `10` | Permits per refresh period |
+| `ORDER_RATE_REFRESH_PERIOD` | `1s` | Duration between permit refreshes |
+| `ORDER_RATE_TIMEOUT` | `0s` | Maximum wait to acquire a permit |
 
-The Kafka consumer error handler retries records that fail processing and routes exhausted failures
-to a dead-letter topic. Those retries are delayed, but they are not admission control. Producer
-retries likewise address transient broker send failures, not caller or event volume.
+`RateLimiterConfiguration` creates the named `orderCreation` limiter from these values. This is a
+process-local fixed-period quota: restarting Orders resets its state, and running multiple Orders
+replicas gives each replica an independent allowance. It is not a distributed or per-client limit.
 
-## What a rate limiter would need to define
+## How it differs from the Payments circuit breaker
 
-If rate limiting is added, its scope and policy should be explicit:
+The Orders limiter controls how many order creation calls are admitted over time. The Payments
+circuit breaker observes payment-processing failures and slow calls and can reject processing while
+open. They protect different operations and use different policies. Kafka consumer retry/backoff
+also remains separate: it delays failed record processing and does not cap event arrival volume. See
+[Circuit breaker](CIRCUIT-BREAKER.md) and [SAGA orchestration](SAGA-ORCHESTRATION.md).
 
-- **Traffic boundary:** HTTP requests to Payments, Kafka listener processing, or both. Limiting one
-  does not automatically limit the other.
-- **Quota key:** for HTTP, an authenticated user/client or a trusted network identity; for Kafka,
-  typically a consumer/service or business key. The application currently has no authentication, so
-  a client identity policy cannot safely assume a user ID is trustworthy.
-- **Algorithm and behavior:** token bucket or another defined algorithm, limit, refill/window, burst
-  allowance, and whether excess work is rejected, delayed, or queued.
-- **State scope:** an in-memory limiter is local to one process and multiplies the effective quota
-  when the service has multiple replicas. A shared/distributed store is needed for a cluster-wide
-  quota, with its availability and latency tradeoffs considered.
-- **Client/consumer response:** HTTP rejection should use a clear status such as `429 Too Many
-  Requests` and, when meaningful, a `Retry-After` value. Kafka backpressure should use consumer
-  pause/resume or controlled concurrency; dropping a record is not an acceptable substitute for
-  retry or durable handling.
-- **Operations:** publish metrics for allowed/rejected work, current usage, and limiter backend
-  errors, and ensure limits can be configured for local and deployed environments.
+## Scope and operational considerations
 
-These are design considerations, not behavior currently supplied by this repository.
+- The limiter protects only `POST /api/v1/orders`; `GET`, `PUT`, and `DELETE` requests are not
+  throttled by this bean.
+- There is no authentication, trusted client key, or per-customer quota. All order creation calls
+  compete for the same process-level permit pool.
+- `429` responses do not currently include `Retry-After` or a structured error body.
+- The quota is not shared across replicas. Use a distributed limiter backend if a cluster-wide
+  limit is required, and define its outage behavior.
+- This limiter does not regulate Kafka consumer throughput or message production from other
+  services.
 
-## Related configuration
-
-The current circuit breaker configuration is in
-`ecommerce-payments-service/src/main/resources/application.yml`, and its Kafka retry/dead-letter
-configuration is in the Payments `KafkaConfig`. Neither configuration should be described as a
-rate limit. The full stack runs a single Payments service by default, but scaling that container
-would not create a shared quota without an explicitly shared limiter state store.
+The default settings are suitable for demonstrating admission control locally. Choose limits and
+state scope based on expected load and deployment topology before relying on them operationally.
